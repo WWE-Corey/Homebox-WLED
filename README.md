@@ -1074,6 +1074,13 @@ this reason: not because PUT needs more information than POST, but
 because it needs everything resent alongside whatever's actually
 changing.
 
+**Gotcha: that full replace includes `assetId`** (confirmed in Homebox
+0.27.1's source and database). Omitting it stores `0`, and Homebox only
+assigns a new ID to those at its next restart. Sending `""` — what `GET`
+returns for an entity without one — stores `-1`, which is never
+reassigned. `set_full_details()` reads the current ID first and resends
+it; any other `PUT` written against this API needs to do the same.
+
 ### import_parts() — cataloging several parts from one receipt/order
 
 Not wired into the UI yet, but used directly (see git history) to
@@ -1083,8 +1090,8 @@ vendor order confirmation naturally comes in (name, description,
 quantity, price, a part number, and often a product photo already
 sitting right there in the document — nothing left to look up except
 which bin they all go in). Each item is independently re-verified after
-creation (name/quantity/modelNumber/purchasePrice/parent all checked
-against what was sent) rather than trusting `PUT`'s 200 alone, precisely
+creation (name/quantity/modelNumber/purchasePrice/parent checked
+against what was sent, plus the asset ID assigned at creation) rather than trusting `PUT`'s 200 alone, precisely
 because this project already found one endpoint that returned success
 while silently changing nothing.
 

@@ -127,7 +127,20 @@ def set_full_details(
     inputs for exactly that reason, not because PUT needs more
     information than POST, but because it needs the SAME information
     resent alongside whatever's actually changing.
+
+    That includes assetId, which this reads back from the entity first:
+    omitting it stores 0 (Homebox assigns a new one only at its next
+    restart), and sending the blank "" that GET returns for such an
+    entity stores -1, which is never reassigned. So it is sent only when
+    there is a real one to keep.
     """
+    current = requests.get(
+        f"{config.HOMEBOX_URL}/api/v1/entities/{entity_id}",
+        headers=_auth_headers(),
+        timeout=timeout,
+    )
+    current.raise_for_status()
+    asset_id = current.json().get("assetId")
     entity_type_id = get_item_entity_type_id(timeout=timeout)
     body = {
         "name": name,
@@ -140,6 +153,8 @@ def set_full_details(
     }
     if purchase_price is not None:
         body["purchasePrice"] = purchase_price
+    if asset_id:
+        body["assetId"] = asset_id
     resp = requests.put(
         f"{config.HOMEBOX_URL}/api/v1/entities/{entity_id}",
         json=body,
@@ -187,7 +202,8 @@ def import_parts(location_id, parts, timeout=10):
     image_path=None, extra_image_paths=[]}. Returns a list of {name, id, ok, quantity,
     purchase_price} -- `ok` is a same-call verification (re-fetches each
     created item and checks name/quantity/modelNumber/purchasePrice/
-    parent all match what was sent) rather than trusting the write
+    parent all match what was sent, and that the asset ID assigned at
+    creation survived) rather than trusting the write
     response alone, since this project already found one endpoint (PATCH
     for purchasePrice) that returned success while silently changing
     nothing. `ok` does not depend on the photo upload succeeding --
@@ -234,6 +250,7 @@ def import_parts(location_id, parts, timeout=10):
             and final.get("modelNumber") == model_number
             and (purchase_price is None or final.get("purchasePrice") == purchase_price)
             and (final.get("parent") or {}).get("id") == location_id
+            and final.get("assetId") == created.get("assetId")
         )
         results.append(
             {
