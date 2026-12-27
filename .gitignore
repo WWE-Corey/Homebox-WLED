@@ -38,3 +38,7 @@ catalog_assistant/config.py
 # Python bytecode cache — regenerated on every run, not source.
 __pycache__/
 *.pyc
+
+# Personal editor and Claude Code settings, local to each machine.
+.claude/
+.vscode/
