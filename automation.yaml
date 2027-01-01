@@ -376,17 +376,6 @@ action:
           # highlight (or vice versa) from running.
           - service: rest_command.wled_jkl_power_on
             continue_on_error: true
-          # Same idle period also turns the display's backlight off (see
-          # the off_delay branch below) to save its lifespan — turn it
-          # back on unconditionally here too, same "always call it, it's
-          # a no-op if already on" treatment as wled_power_on.
-          # continue_on_error: true is required here, not just nice-to-have —
-          # CONFIRMED live 2026-09-05: with the display's ESP32 unreachable,
-          # this call throws and the sequence stops before ever reaching
-          # wled_clear_all/wled_set_xy below, so a real navigation resolved
-          # correctly but never lit anything.
-          - service: rest_command.esp32_display_backlight_on
-            continue_on_error: true
           - delay:
               milliseconds: 300
           # Both controllers are cleared on every navigation so a
@@ -418,6 +407,20 @@ action:
                   x_indices: "{{ jkl_x_indices }}"
                   y_index: "{{ jkl_y_index }}"
                   color: "{{ highlight_color }}"
+          # Same idle period also turns the display's backlight off (see
+          # the off_delay branch below) to save its lifespan — turn it
+          # back on unconditionally here too, same "always call it, it's
+          # a no-op if already on" treatment as wled_power_on.
+          # Deliberately the LAST step of the webhook branch, after both
+          # walls are lit: with the display unreachable this call sits
+          # waiting on a timeout (measured live 2026-01-01: ~3 s of a 3.7 s
+          # run), and when it was ahead of wled_clear_all/wled_set_xy every
+          # lookup waited on it before anything lit.
+          # continue_on_error: true is required here, not just nice-to-have —
+          # CONFIRMED live 2026-09-05: with the display's ESP32 unreachable,
+          # this call throws and would stop the rest of the sequence.
+          - service: rest_command.esp32_display_backlight_on
+            continue_on_error: true
 
       # Checked every minute: how long since the last real webhook call,
       # compared against the two configurable delays. breathe_delay/off_delay
