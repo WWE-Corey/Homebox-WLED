@@ -384,6 +384,17 @@ action:
           - service: rest_command.wled_clear_all
           - service: rest_command.wled_jkl_clear_all
             continue_on_error: true
+          # Pause before the highlight pixels are sent. CONFIRMED live
+          # 2026-01-01 on the J-K-L controller: after a reboot or the idle
+          # power-off (coming out of the breathe effect), a highlight sent
+          # right behind the clear is silently dropped — the clear lands,
+          # the segment stays black, and the lookup appears to do nothing.
+          # Cold-start test, 4 runs each: no gap 2/4 lit, 0.5 s gap 4/4,
+          # 1.0 s gap 4/4; clear + highlight combined in one request 0/4.
+          # Same family as the quirks under "Gotchas found the hard way" in
+          # the README. One pause here covers both controllers' highlights.
+          - delay:
+              milliseconds: 500
           - if:
               - condition: template
                 value_template: "{{ is_valid }}"
