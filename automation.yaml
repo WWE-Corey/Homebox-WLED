@@ -377,7 +377,7 @@ action:
           - service: rest_command.wled_jkl_power_on
             continue_on_error: true
           - delay:
-              milliseconds: 300
+              milliseconds: 150
           # Both controllers are cleared on every navigation so a
           # highlight on one wall never lingers while you look up
           # something on the other.
@@ -389,12 +389,14 @@ action:
           # power-off (coming out of the breathe effect), a highlight sent
           # right behind the clear is silently dropped — the clear lands,
           # the segment stays black, and the lookup appears to do nothing.
-          # Cold-start test, 4 runs each: no gap 2/4 lit, 0.5 s gap 4/4,
-          # 1.0 s gap 4/4; clear + highlight combined in one request 0/4.
+          # Cold-start tests: no gap 2/4 lit; 0.1 s, 0.2 s, 0.3 s, 0.5 s and
+          # 1.0 s gaps all lit every time (5/5 or 4/4); clear + highlight
+          # combined in one request 0/4. 200 ms = 2x the smallest gap that
+          # worked, kept as margin for HA's own call latency.
           # Same family as the quirks under "Gotchas found the hard way" in
           # the README. One pause here covers both controllers' highlights.
           - delay:
-              milliseconds: 500
+              milliseconds: 200
           - if:
               - condition: template
                 value_template: "{{ is_valid }}"
